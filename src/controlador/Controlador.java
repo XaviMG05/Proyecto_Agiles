@@ -8,7 +8,9 @@ import modelo.Personaje;
 import vista.PanelAyuda;
 import vista.PanelCombate;
 import vista.PanelEstadisticas;
+import vista.PanelFinal;
 import vista.PanelMenu;
+import vista.PanelPresentacion;
 import vista.PanelSeleccion;
 import vista.Ventana;
 
@@ -36,7 +38,11 @@ public class Controlador {
     }
 
     private void mostrarMenu() {
-        ActionListener alElegirHistoria = null;
+        ActionListener alElegirHistoria = new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                empezarHistoria();
+            }
+        };
         ActionListener alElegirEnfrentamiento = new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 empezarEnfrentamiento();
@@ -105,7 +111,7 @@ public class Controlador {
                 todosDisponibles(), alElegirRival, "¡LUCHAR!", alVolverAElegirJugador));
     }
 
-    // ---------- combate ----------
+    // ---------- combate (sirve para los dos modos) ----------
     private void combatir(final Personaje jugador, final Personaje rival, final boolean esModoHistoria) {
         PanelCombate.Listener listener = new PanelCombate.Listener() {
             public void alAcabar(boolean victoria) {
@@ -113,6 +119,7 @@ public class Controlador {
             }
 
             public void alContinuar(boolean victoria) {
+                continuarHistoria(victoria, rival);
             }
 
             public void alReiniciar() {
@@ -124,5 +131,60 @@ public class Controlador {
             }
         };
         ventana.mostrar(new PanelCombate(new Combate(jugador, rival), listener, esModoHistoria));
+    }
+
+    // ---------- modo historia ----------
+    private void empezarHistoria() {
+        partida.nuevaHistoria();
+        elegirLuchadorHistoria("Elige con quién quieres luchar");
+    }
+
+    private void elegirLuchadorHistoria(String mensaje) {
+        boolean[] disponibles = new boolean[Personaje.TODOS.length];
+        for (int i = 0; i < disponibles.length; i++) {
+            disponibles[i] = partida.estaDisponible(i);
+        }
+        PanelSeleccion.AlConfirmar alElegir = new PanelSeleccion.AlConfirmar() {
+            public void confirmar(Personaje elegido) {
+                partida.elegirLuchador(elegido.id);
+                mostrarSiguienteCombate("Vence a 5 rivales y después al jefe final");
+            }
+        };
+        String nota = mensaje + " · Desbloqueados en esta partida: " + partida.getNumeroDesbloqueadosEnPartida();
+        ventana.mostrar(new PanelSeleccion("Elige tu luchador", nota, disponibles, alElegir, "Elegir",
+                alVolverAlMenu()));
+    }
+
+    private void mostrarSiguienteCombate(String aviso) {
+        boolean esJefe = partida.esCombateContraJefe();
+        final Personaje jugador = Personaje.TODOS[partida.getLuchadorElegido()];
+        final Personaje rival = Personaje.TODOS[partida.siguienteRival()];
+        ActionListener alLuchar = new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                combatir(jugador, rival, true);
+            }
+        };
+        ventana.mostrar(new PanelPresentacion(partida.getVictoriasHistoria() + 1, esJefe, jugador, rival, aviso,
+                alLuchar));
+    }
+
+    /** Se llama al pulsar el boton principal al acabar un combate del modo historia. */
+    private void continuarHistoria(boolean victoria, Personaje rival) {
+        if (!victoria) {
+            partida.registrarDerrota();
+            elegirLuchadorHistoria("Has perdido: el contador de combates vuelve a 0");
+        } else if (partida.esCombateContraJefe()) {
+            mostrarFinalHistoria();
+        } else {
+            partida.registrarVictoria(rival.id);
+            mostrarSiguienteCombate("¡Victoria! Desbloqueas a " + rival.nombre + " mientras dure esta partida");
+        }
+    }
+
+    private void mostrarFinalHistoria() {
+        Personaje luchador = Personaje.TODOS[partida.getLuchadorElegido()];
+        Personaje jefe = Personaje.TODOS[partida.getIdJefe()];
+        partida.completarHistoria();
+        ventana.mostrar(new PanelFinal(luchador, jefe, alVolverAlMenu()));
     }
 }
