@@ -9,8 +9,3 @@
 - Modo historia con jefe final
 - Desbloqueo de personajes
 - Estadísticas y guardado del progreso
-
-## Versión 1.1.0
-- Modo historia con jefe final
-- Desbloqueo de personajes
-- Estadísticas y guardado del progreso
