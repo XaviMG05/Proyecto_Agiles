@@ -3,9 +3,11 @@ package controlador;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import modelo.Combate;
+import modelo.Partida;
 import modelo.Personaje;
 import vista.PanelAyuda;
 import vista.PanelCombate;
+import vista.PanelEstadisticas;
 import vista.PanelMenu;
 import vista.PanelSeleccion;
 import vista.Ventana;
@@ -14,6 +16,7 @@ import vista.Ventana;
 public class Controlador {
 
     private final Ventana ventana;
+    private final Partida partida = new Partida();
 
     public Controlador(Ventana ventana) {
         this.ventana = ventana;
@@ -44,7 +47,11 @@ public class Controlador {
                 mostrarPersonajes();
             }
         };
-        ActionListener alElegirEstadisticas = null;
+        ActionListener alElegirEstadisticas = new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                ventana.mostrar(new PanelEstadisticas(partida, alVolverAlMenu()));
+            }
+        };
         ActionListener alElegirAyuda = new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 ventana.mostrar(new PanelAyuda(alVolverAlMenu()));
@@ -102,6 +109,7 @@ public class Controlador {
     private void combatir(final Personaje jugador, final Personaje rival, final boolean esModoHistoria) {
         PanelCombate.Listener listener = new PanelCombate.Listener() {
             public void alAcabar(boolean victoria) {
+                partida.registrarResultado(jugador.id, victoria);
             }
 
             public void alContinuar(boolean victoria) {
